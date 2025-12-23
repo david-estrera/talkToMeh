@@ -144,6 +144,26 @@ class ConnectionManager {
       }
     }
   }
+
+  handleStop(socket) {
+    const socketId = socket.id;
+    const partnerId = this.activePairs.get(socketId);
+
+    // If in an active session, end it for the partner and requeue them.
+    if (partnerId) {
+      this.activePairs.delete(socketId);
+      this.activePairs.delete(partnerId);
+      this.io.to(partnerId).emit("session_ended", { reason: "partner_disconnected" });
+      const partnerSocket = this.io.sockets.sockets.get(partnerId);
+      if (partnerSocket) {
+        this.matchOrQueue(partnerSocket);
+      }
+    }
+
+    // Remove the stopper from any queues and clear their interests.
+    this.removeFromWaiting(socketId);
+    this.socketInterests.delete(socketId);
+  }
 }
 
 module.exports = ConnectionManager;

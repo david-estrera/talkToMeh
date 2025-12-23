@@ -46,6 +46,10 @@ io.on("connection", (socket) => {
     connectionManager.handleSkip(socket);
   });
 
+  socket.on("stop_session", () => {
+    connectionManager.handleStop(socket);
+  });
+
   socket.on("disconnect", () => {
     connectionManager.handleDisconnect(socket.id);
   });

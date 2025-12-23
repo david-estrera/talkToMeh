@@ -130,6 +130,8 @@ function App() {
   };
 
   const handleSkip = () => {
+    // Skip current stranger and immediately look for a new one.
+    if (status !== "chatting" && status !== "searching") return;
     socketRef.current?.emit("skip_session");
     setMessages((prev) => [
       ...prev,
@@ -137,6 +139,21 @@ function App() {
     ]);
     setStatus("searching");
     setCommonInterest(null);
+    setStrangerTyping(false);
+  };
+
+  const handleStop = () => {
+    // Completely leave the chat and stop searching.
+    if (status === "idle") return;
+    socketRef.current?.emit("stop_session");
+    setStatus("idle");
+    setCommonInterest(null);
+    setQueuedInterests([]);
+    setStrangerTyping(false);
+    setMessages((prev) => [
+      ...prev,
+      { id: createId(), author: "system", text: "You left the chat. Start again when you're ready." },
+    ]);
   };
 
   const handleInputChange = (value) => {
@@ -284,14 +301,37 @@ function App() {
                   </button>
                 </div>
                 <div className="flex justify-between items-center mt-3 text-xs text-slate-500">
-                  <span>{queuedInterests.length ? `Looking for: ${queuedInterests.join(", ")}` : "Random chat"}</span>
-                  <button
-                    onClick={handleSkip}
-                    className="inline-flex items-center gap-1 text-red-300 hover:text-red-200 font-medium"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    Stop / Skip
-                  </button>
+                  <span>
+                    {queuedInterests.length ? `Looking for: ${queuedInterests.join(", ")}` : "Random chat"}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={handleSkip}
+                      disabled={status !== "chatting" && status !== "searching"}
+                      className={clsx(
+                        "inline-flex items-center gap-1 font-medium",
+                        status === "chatting" || status === "searching"
+                          ? "text-amber-300 hover:text-amber-200"
+                          : "text-slate-600 cursor-not-allowed"
+                      )}
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Skip
+                    </button>
+                    <button
+                      onClick={handleStop}
+                      disabled={status === "idle"}
+                      className={clsx(
+                        "inline-flex items-center gap-1 font-medium",
+                        status === "idle"
+                          ? "text-slate-600 cursor-not-allowed"
+                          : "text-red-300 hover:text-red-200"
+                      )}
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Stop
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
