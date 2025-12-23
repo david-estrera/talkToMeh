@@ -48,7 +48,7 @@ function App() {
 
   useEffect(() => {
     const socket = io(SERVER_URL, {
-      transports: ["websocket"],
+      transports: ["websocket", "polling"], // Allow fallback to polling for restrictive networks/ISPs
     });
     socketRef.current = socket;
 
